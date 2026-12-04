@@ -1,20 +1,25 @@
 FROM python:slim
 
-WORKDIR /usr/src/app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates curl iproute2 \
+        python3-venv \
+        python3-ipy \
+        python3-librouteros \
+        python3-mashumaro \
+        python3-paramiko python3-invoke \
+        python3-pexpect \
+        python3-psutil \
+        python3-requests \
+        python3-yaml \
+    && rm -rf /var/lib/apt/lists/*
 
+ENV PATH="/opt/venv/bin:${PATH}"
+WORKDIR /usr/src/app
 COPY requirements.txt ./
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libffi8 build-essential libffi-dev \
-    && python -m pip install --no-cache-dir -r requirements.txt \
-    && apt-get purge -y --auto-remove build-essential libffi-dev \
-    && rm -rf /var/lib/apt/lists/* \
-    && python -c "import _cffi_backend, nacl.bindings"
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl iproute2 && \
-    rm -rf /var/lib/apt/lists/*
+RUN /usr/bin/python3 -m venv --system-site-packages /opt/venv \
+    && python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt
 
 COPY . .
-
 CMD [ "python", "main.py", "--config", "/config.yaml" ]
